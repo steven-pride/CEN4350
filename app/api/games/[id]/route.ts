@@ -115,6 +115,22 @@ export async function DELETE(
       return NextResponse.json({ error: "Game ID is required" }, { status: 400 });
     }
 
+    // Check if expansions already exist, block Delete if they do
+    const { data: expansionData, error: expansionError } = await supabaseClient
+      .from("games")
+      .select("gameId")
+      .eq("baseGameId", id);
+
+    if (expansionError) {
+      console.error("Error deleting game:", expansionError);
+      return NextResponse.json({ error: "Failed to check linked expansion" }, { status: 500 });
+    }
+
+    if (expansionData && expansionData.length > 0) {
+      console.error("Error deleting game:", expansionError);
+      return NextResponse.json({ error: "Deletion failed because expansions are still linked to this base game." }, { status: 500 });
+    }
+
     // Delete game from database where gameId = id
     const { error } = await supabaseClient
       .from("games")
